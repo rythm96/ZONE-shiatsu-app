@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZONE指圧法レシピ作成アプリ</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        header h1 { color: #667eea; font-size: 2.5em; margin-bottom: 10px; }
+        .subtitle { color: #666; font-size: 1.1em; }
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: bold; color: #555; }
+        .input-field, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        .input-field:focus, select:focus { outline: none; border-color: #667eea; }
+        .patient-area-item {
+            background: #f8f9ff;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+        .patient-area-controls {
+            display: grid;
+            grid-template-columns: 1fr 2fr 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .height-selector { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .height-btn {
+            padding: 8px 15px;
+            border: 2px solid #ddd;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .height-btn:hover { background: #f0f0f0; }
+        .height-btn.selected { background: #667eea; color: white; border-color: #667eea; }
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-primary:hover { background: #5568d3; transform: translateY(-2px); }
+        .btn-success { background: #48bb78; color: white; }
+        .btn-success:hover { background: #38a169; transform: translateY(-2px); }
+        .btn-danger { background: #f56565; color: white; }
+        .btn-danger:hover { background: #e53e3e; }
+        .btn-large { width: 100%; padding: 18px; font-size: 1.2em; }
+        .season-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-left: 15px;
+        }
+        .season-spring { background: #ffc8dd; color: #c9184a; }
+        .season-summer { background: #ffe5b4; color: #d97706; }
+        .season-autumn { background: #ffd6a5; color: #c2410c; }
+        .season-winter { background: #cce7ff; color: #0369a1; }
+        .recipe-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+        .recipe-table th, .recipe-table td {
+            border: 2px solid #667eea;
+            padding: 12px;
+            text-align: left;
+        }
+        .recipe-table th { background: #667eea; color: white; font-weight: bold; }
+        .recipe-table tr:nth-child(even) { background: #f8f9ff; }
+        .recipe-table td:first-child { font-weight: bold; background: #e6e9ff; color: #667eea; }
+        .technique-selection {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f8f9ff;
+            border-radius: 8px;
+            border: 1px solid #e0e6ff;
+        }
+        .technique-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 8px;
+            font-size: 14px;
+        }
+        .technique-checkbox {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+        }
+        .technique-checkbox input {
+            margin-right: 5px;
+        }
+        @media (max-width: 768px) {
+            .patient-area-controls { grid-template-columns: 1fr; }
+            header h1 { font-size: 1.8em; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌿 ZONE指圧法レシピ作成アプリ</h1>
+            <p class="subtitle">患部設定から自動でレシピを生成します（個別選択版）</p>
+        </header>
+
+        <main>
+            <section class="card">
+                <h2>📅 来院日設定</h2>
+                <div class="form-group">
+                    <label for="visitDate">来院日:</label>
+                    <input type="date" id="visitDate" class="input-field">
+                    <span id="seasonDisplay" class="season-badge"></span>
+                </div>
+            </section>
+
+            <section class="card">
+                <h2>🎯 患部設定</h2>
+                <div id="patientAreasList"></div>
+                <button id="addPatientAreaBtn" class="btn btn-primary">➕ 患部を追加</button>
+                <div style="margin-top: 20px; text-align: center;">
+                    <button id="generateRecipeBtn" class="btn btn-success btn-large">
+                        ✨ レシピを生成
+                    </button>
+                </div>
+            </section>
+
+            <section class="card" id="recipeSection" style="display: none;">
+                <h2>📋 治療レシピ</h2>
+                <div id="recipeDisplay"></div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // ========== データ定義 ==========
+        const MERIDIANS = {
+            yang: ['膀胱', '胆', '胃', '大腸', '三焦', '小腸'],
+            yin: ['腎', '肝', '脾', '肺', '心包', '心']
+        };
+
+        const MERIDIAN_PAIRS = {
+            '胆': { pair: '肝', yinyang: 'yang', season: '春' },
+            '肝': { pair: '胆', yinyang: 'yin', season: '春' },
+            '三焦': { pair: '心包', yinyang: 'yang', season: '夏' },
+            '心包': { pair: '三焦', yinyang: 'yin', season: '夏' },
+            '小腸': { pair: '心', yinyang: 'yang', season: '夏' },
+            '心': { pair: '小腸', yinyang: 'yin', season: '夏' },
+            '胃': { pair: '脾', yinyang: 'yang', season: '土用' },
+            '脾': { pair: '胃', yinyang: 'yin', season: '土用' },
+            '大腸': { pair: '肺', yinyang: 'yang', season: '秋' },
+            '肺': { pair: '大腸', yinyang: 'yin', season: '秋' },
+            '膀胱': { pair: '腎', yinyang: 'yang', season: '冬' },
+            '腎': { pair: '膀胱', yinyang: 'yin', season: '冬' }
+        };
+
+        const ZOUFU_PAIRS = {
+            '心': '胆', '胆': '心',
+            '肝': '大腸', '大腸': '肝',
+            '腎': '三焦', '三焦': '腎',
+            '肺': '膀胱', '膀胱': '肺',
+            '脾': '小腸', '小腸': '脾',
+            '心包': '胃', '胃': '心包'
+        };
+
+        const DOUMEI_PAIRS = {
+            '肺': '肝', '肝': '肺',
+            '心包': '腎', '腎': '心包',
+            '心': '脾', '脾': '心',
+            '大腸': '胃', '胃': '大腸',
+            '三焦': '胆', '胆': '三焦',
+            '小腸': '膀胱', '膀胱': '小腸'
+        };
+
+        const BOSHI_RELATIONS = {
+            // 肝・胆の母は膀胱・腎。祖母は肺・大腸。曾祖母は脾・胃。
+            '肝': { mother: '膀胱', grandmother: '肺', ggrandmother: '脾' },
+            '胆': { mother: '膀胱', grandmother: '肺', ggrandmother: '胃' },
+            
+            // 肺・大腸の母は脾・胃。祖母は心・小腸。曾祖母は肝・胆。
+            '肺': { mother: '脾', grandmother: '心', ggrandmother: '肝' },
+            '大腸': { mother: '脾', grandmother: '心', ggrandmother: '肝' },
+            
+            // 心・小腸の母は肝・胆。祖母は心包・三焦。曾祖母は肺・大腸。
+            '心': { mother: '肝', grandmother: '心包', ggrandmother: '肺' },
+            '小腸': { mother: '肝', grandmother: '心包', ggrandmother: '肺' },
+            
+            // 心包・三焦の母は肺・大腸。祖母は腎・膀胱。曾祖母は心・小腸。
+            '心包': { mother: '肺', grandmother: '腎', ggrandmother: '心' },
+            '三焦': { mother: '肺', grandmother: '腎', ggrandmother: '心' },
+            
+            // 腎・膀胱の母は肺・大腸。祖母は脾・胃。曾祖母は心・小腸と心包・三焦。
+            '腎': { mother: '肺', grandmother: '脾', ggrandmother: ['心', '心包'] },
+            '膀胱': { mother: '肺', grandmother: '脾', ggrandmother: ['心', '心包'] },
+            
+            // 脾・胃の母は心包・三焦。祖母は肝・胆。曾祖母は腎・膀胱。
+            '脾': { mother: '心包', grandmother: '肝', ggrandmother: '腎' },
+            '胃': { mother: '心包', grandmother: '肝', ggrandmother: '腎' }
+        };
+
+        const RAKUKETSU = {
+            '肺': '1', '大腸': '2', '胃': '3', '脾': 'b',
+            '心': '1', '小腸': '3', '膀胱': '3', '腎': 'a',
+            '心包': '2', '三焦': '2', '胆': '2', '肝': '2'
+        };
+
+        const KENIN_POINTS = {
+            '大腸': '陽谿', '三焦': '支溝', '小腸': '腕骨',
+            '胃': '豊隆', '胆': '外丘', '膀胱': '飛陽'
+        };
+
+        const DOYOU_PERIODS = {
+            current: [
+                { start: 117, end: 207 },  // 1/17~2/7
+                { start: 418, end: 510 },  // 4/18~5/10  
+                { start: 721, end: 811 },  // 7/21~8/11
+                { start: 1020, end: 1110 } // 10/20~11/10
+            ],
+            next: [
+                { start: 208, end: 302 },  // 2/8~3/2
+                { start: 511, end: 602 },  // 5/11~6/2
+                { start: 812, end: 903 },  // 8/12~9/3
+                { start: 1111, end: 1202 } // 11/11~12/2
+            ],
+            nextnext: [
+                { start: 303, end: 325 },  // 3/3~3/25
+                { start: 603, end: 626 },  // 6/3~6/26
+                { start: 904, end: 926 },  // 9/4~9/26
+                { start: 1203, end: 1224 } // 12/3~12/24
+            ],
+            prev: [
+                { start: 1225, end: 1231 }, { start: 101, end: 116 }, // 12/25~1/16
+                { start: 326, end: 417 },   // 3/26~4/17
+                { start: 627, end: 720 },   // 6/27~7/20
+                { start: 927, end: 1019 }   // 9/27~10/19
+            ]
+        };
+
+        // ========== 変数定義 ==========
+        let patientAreas = [];
+        let visitSeason = '';
+        let visitDate = '';
+
+        // ========== ヘルパー関数 ==========
+        function updateSeasonDisplay() {
+            const dateInput = document.getElementById('visitDate');
+            visitDate = dateInput.value;
+            
+            if (!visitDate) return;
+            
+            const date = new Date(visitDate);
+            const month = date.getMonth() + 1;
+            const day = date.getDate();
+            
+            if ((month === 2 && day >= 4) || month === 3 || month === 4 || (month === 5 && day <= 5)) {
+                visitSeason = '春';
+            } else if ((month === 5 && day >= 6) || month === 6 || month === 7 || (month === 8 && day <= 7)) {
+                visitSeason = '夏';
+            } else if ((month === 8 && day >= 8) || month === 9 || month === 10 || (month === 11 && day <= 6)) {
+                visitSeason = '秋';
+            } else {
+                visitSeason = '冬';
+            }
+            
+            const seasonDisplay = document.getElementById('seasonDisplay');
+            seasonDisplay.textContent = `現在の季節: ${visitSeason}`;
+            seasonDisplay.className = `season-badge season-${visitSeason === '春' ? 'spring' : visitSeason === '夏' ? 'summer' : visitSeason === '秋' ? 'autumn' : 'winter'}`;
+        }
+
+        function getSeasonRelation(patientSeason, visitSeason, visitDate, meridian) {
+            // 脾・胃の特別ルール：土用期間を使用
+            if (meridian === '脾' || meridian === '胃') {
+                const date = new Date(visitDate);
+                const monthDay = (date.getMonth() + 1) * 100 + date.getDate();
+                
+                for (let period of DOYOU_PERIODS.current) {
+                    if (monthDay >= period.start && monthDay <= period.end) return '今の季節';
+                }
+                for (let period of DOYOU_PERIODS.next) {
+                    if (monthDay >= period.start && monthDay <= period.end) return '次の季節';
+                }
+                for (let period of DOYOU_PERIODS.nextnext) {
+                    if (monthDay >= period.start && monthDay <= period.end) return '次の次の季節';
+                }
+                for (let period of DOYOU_PERIODS.prev) {
+                    if (monthDay >= period.start && monthDay <= period.end) return '前の季節';
+                }
+            }
+            
+            // 通常の季節関係判定（脾・胃以外）
+            const seasons = ['春', '夏', '秋', '冬'];
+            const patientIdx = seasons.indexOf(patientSeason);
+            const visitIdx = seasons.indexOf(visitSeason);
+            
+            if (patientIdx === -1 || visitIdx === -1) return '今の季節';
+            
+            const diff = (visitIdx - patientIdx + 4) % 4;
+            
+            switch (diff) {
+                case 0: return '今の季節';
+                case 1: return '次の季節';
+                case 2: return '次の次の季節';
+                case 3: return '前の季節';
+                default: return '今の季節';
+            }
+        }
+
+        function decideSide(patientSide, operationMeridian, isKenin = false) {
+            if (isKenin) return patientSide;
+            
+            const yinyang = MERIDIAN_PAIRS[operationMeridian].yinyang;
+            
+            if (yinyang === 'yin') {
+                if (operationMeridian === '心') return patientSide;
+                return patientSide === 'R' ? 'L' : 'R';
+            } else {
+                if (operationMeridian === '大腸') return patientSide === 'R' ? 'L' : 'R';
+                return patientSide;
+            }
+        }
+
+        function needsRakuketsu(patientMeridian, operationMeridian) {
+            const patientYinyang = MERIDIAN_PAIRS[patientMeridian].yinyang;
+            const operationYinyang = MERIDIAN_PAIRS[operationMeridian].yinyang;
+            return patientYinyang !== operationYinyang;
+        }
+
+        function generateConnection(patientArea) {
+            const { side, meridian, heights } = patientArea;
+            const patientYinyang = MERIDIAN_PAIRS[meridian].yinyang;
+            
+            let operationMeridian;
+            if (patientYinyang === 'yang') {
+                operationMeridian = ZOUFU_PAIRS[meridian];
+            } else {
+                operationMeridian = DOUMEI_PAIRS[meridian];
+            }
+            
+            const operationSide = decideSide(side, operationMeridian);
+            const rakuketsu = needsRakuketsu(meridian, operationMeridian) ? RAKUKETSU[operationMeridian] : '';
+            
+            return {
+                side: operationSide,
+                meridian: operationMeridian,
+                rakuketsu: rakuketsu,
+                heights: heights,
+                isHohou: false
+            };
+        }
+
+        function generateSoukoku(patientArea) {
+            const { side, meridian, heights } = patientArea;
+            const grandmother = BOSHI_RELATIONS[meridian].grandmother;
+            const grandmotherYin = MERIDIAN_PAIRS[grandmother].yinyang === 'yin' ? grandmother : MERIDIAN_PAIRS[grandmother].pair;
+            
+            const operationSide = decideSide(side, grandmotherYin);
+            const rakuketsu = RAKUKETSU[grandmotherYin];
+            
+            return {
+                side: operationSide,
+                meridian: grandmotherYin,
+                rakuketsu: rakuketsu,
+                heights: heights,
+                isHohou: true
+            };
+        }
+
+        function generateHokyou(patientArea) {
+            const { side, meridian, heights } = patientArea;
+            const relations = BOSHI_RELATIONS[meridian];
+            const recipes = [];
+            
+            // 曾祖母
+            const ggrandmothers = Array.isArray(relations.ggrandmother) ? relations.ggrandmother : [relations.ggrandmother];
+            
+            for (let ggm of ggrandmothers) {
+                const ggmYin = MERIDIAN_PAIRS[ggm].yinyang === 'yin' ? ggm : MERIDIAN_PAIRS[ggm].pair;
+                const operationSide = decideSide(side, ggmYin);
+                
+                recipes.push({
+                    side: operationSide,
+                    meridian: ggmYin,
+                    rakuketsu: needsRakuketsu(meridian, ggmYin) ? RAKUKETSU[ggmYin] : '',
+                    heights: heights,
+                    isHohou: true
+                });
+            }
+            
+            // 母（膀胱・腎の特別ルール：曾祖母が2つの場合は母を使わない）
+            if (meridian !== '膀胱' && meridian !== '腎') {
+                const motherYin = MERIDIAN_PAIRS[relations.mother].yinyang === 'yin' ? relations.mother : MERIDIAN_PAIRS[relations.mother].pair;
+                const motherSide = decideSide(side, motherYin);
+                
+                recipes.push({
+                    side: motherSide,
+                    meridian: motherYin,
+                    rakuketsu: needsRakuketsu(meridian, motherYin) ? RAKUKETSU[motherYin] : '',
+                    heights: heights,
+                    isHohou: true
+                });
+            }
+            
+            return recipes;
+        }
+
+        function generateKenin(patientArea) {
+            const { side, meridian } = patientArea;
+            const patientYinyang = MERIDIAN_PAIRS[meridian].yinyang;
+            
+            if (patientYinyang === 'yang') {
+                return {
+                    side: side,
+                    point: KENIN_POINTS[meridian],
+                    rakuketsu: '',
+                    heights: ['c']
+                };
+            } else {
+                const pairMeridian = MERIDIAN_PAIRS[meridian].pair;
+                // 牽引は基本的に同側だが、大腸経は例外で対側
+                let operationSide = side;
+                if (pairMeridian === '大腸') {
+                    operationSide = side === 'R' ? 'L' : 'R';
+                }
+                return {
+                    side: operationSide,
+                    point: KENIN_POINTS[pairMeridian],
+                    rakuketsu: RAKUKETSU[pairMeridian],
+                    heights: ['c']
+                };
+            }
+        }
+
+        function generateSeason(patientArea, seasonRelation) {
+            const { side, meridian } = patientArea;
+            const patientYinyang = MERIDIAN_PAIRS[meridian].yinyang;
+            const recipes = [];
+
+            if (seasonRelation === '今の季節') {
+                const ggrandmothers = Array.isArray(BOSHI_RELATIONS[meridian].ggrandmother) ? 
+                    BOSHI_RELATIONS[meridian].ggrandmother : [BOSHI_RELATIONS[meridian].ggrandmother];
+
+                for (let ggm of ggrandmothers) {
+                    let yangGgm = ggm;
+                    // 膀胱・腎の特別ルールは適用しない
+                    if (MERIDIAN_PAIRS[ggm].yinyang === 'yin') {
+                        yangGgm = MERIDIAN_PAIRS[ggm].pair;
+                    }
+
+                    const operationSide = decideSide(side, yangGgm);
+                    let rakuketsu = '';
+                    
+                    // 患部陰経で今の季節の場合、絡穴を使用
+                    if (patientYinyang === 'yin') {
+                        rakuketsu = RAKUKETSU[yangGgm];
+                    }
+
+                    recipes.push({
+                        side: operationSide,
+                        meridian: yangGgm,
+                        rakuketsu: rakuketsu,
+                        heights: ['6'],
+                        isHohou: false
+                    });
+                }
+            } else if (seasonRelation === '次の季節') {
+                const ggrandmothers = Array.isArray(BOSHI_RELATIONS[meridian].ggrandmother) ? 
+                    BOSHI_RELATIONS[meridian].ggrandmother : [BOSHI_RELATIONS[meridian].ggrandmother];
+
+                for (let ggm of ggrandmothers) {
+                    let yangGgm = ggm;
+                    if (MERIDIAN_PAIRS[ggm].yinyang === 'yin') {
+                        yangGgm = MERIDIAN_PAIRS[ggm].pair;
+                    }
+
+                    const operationSide = decideSide(side, yangGgm);
+                    let rakuketsu = '';
+                    
+                    // 患部陰経で次の季節の場合、絡穴を使用
+                    if (patientYinyang === 'yin') {
+                        rakuketsu = RAKUKETSU[yangGgm];
+                    }
+
+                    recipes.push({
+                        side: operationSide,
+                        meridian: yangGgm,
+                        rakuketsu: rakuketsu,
+                        heights: ['6'],
+                        isHohou: false
+                    });
+                }
+
+                // 母の処理（膀胱・腎は除外）
+                if (meridian !== '膀胱' && meridian !== '腎') {
+                    const mother = BOSHI_RELATIONS[meridian].mother;
+                    let yangMother = mother;
+                    if (MERIDIAN_PAIRS[mother].yinyang === 'yin') {
+                        yangMother = MERIDIAN_PAIRS[mother].pair;
+                    }
+
+                    const motherSide = decideSide(side, yangMother);
+                    let motherRakuketsu = '';
+                    if (patientYinyang === 'yin') {
+                        motherRakuketsu = RAKUKETSU[yangMother];
+                    }
+
+                    recipes.push({
+                        side: motherSide,
+                        meridian: yangMother,
+                        rakuketsu: motherRakuketsu,
+                        heights: ['6'],
+                        isHohou: false
+                    });
+                }
+            } else if (seasonRelation === '次の次の季節') {
+                if (patientYinyang === 'yang') {
+                    // 陽経で次の次の季節：陰経祖母の絡穴を6補法＋陽経牽引瀉法
+                    const grandmother = BOSHI_RELATIONS[meridian].grandmother; // 患部の祖母
+                    // 祖母が陰経か確認、陽経ならその裏の陰経を使う
+                    const grandmotherYin = MERIDIAN_PAIRS[grandmother].yinyang === 'yin' ? grandmother : MERIDIAN_PAIRS[grandmother].pair;
+                    
+                    // 陰経祖母の絡穴を6補法
+                    const grandmotherSide = decideSide(side, grandmotherYin);
+                    recipes.push({
+                        side: grandmotherSide,
+                        meridian: grandmotherYin,
+                        rakuketsu: RAKUKETSU[grandmotherYin],
+                        heights: ['6'],
+                        isHohou: true
+                    });
+                    
+                    // 陽経牽引瀉法
+                    let keninSide = side;
+                    if (meridian === '大腸') {
+                        keninSide = side === 'R' ? 'L' : 'R';
+                    }
+                    
+                    recipes.push({
+                        type: 'kenin',
+                        side: keninSide,
+                        point: KENIN_POINTS[meridian],
+                        rakuketsu: '',
+                        heights: ['c']
+                    });
+                } else {
+                    // 陰経で次の次の季節：絡穴＋牽引
+                    const pairMeridian = MERIDIAN_PAIRS[meridian].pair;
+                    let operationSide = side;
+                    if (pairMeridian === '大腸') {
+                        operationSide = side === 'R' ? 'L' : 'R';
+                    }
+                    
+                    recipes.push({
+                        type: 'kenin',
+                        side: operationSide,
+                        point: KENIN_POINTS[pairMeridian],
+                        rakuketsu: RAKUKETSU[pairMeridian],
+                        heights: ['c']
+                    });
+                }
+            } else if (seasonRelation === '前の季節') {
+                if (patientYinyang === 'yang') {
+                    // 陽経で前の季節：裏の瀉＋牽引
+                    const pairMeridian = MERIDIAN_PAIRS[meridian].pair; // 陰経ペア（裏）
+                    const pairSide = decideSide(side, pairMeridian);
+                    
+                    // 裏の瀉
+                    recipes.push({
+                        side: pairSide,
+                        meridian: pairMeridian,
+                        rakuketsu: RAKUKETSU[pairMeridian],
+                        heights: ['6'],
+                        isHohou: false,
+                        note: true // 〔 〕で囲むため
+                    });
+                    
+                    // 牽引
+                    let keninSide = side;
+                    if (meridian === '大腸') {
+                        keninSide = side === 'R' ? 'L' : 'R';
+                    }
+                    
+                    recipes.push({
+                        type: 'kenin',
+                        side: keninSide,
+                        point: KENIN_POINTS[meridian],
+                        rakuketsu: '',
+                        heights: ['c']
+                    });
+                } else {
+                    // 陰経で前の季節：絡穴＋牽引
+                    const pairMeridian = MERIDIAN_PAIRS[meridian].pair;
+                    let operationSide = side;
+                    if (pairMeridian === '大腸') {
+                        operationSide = side === 'R' ? 'L' : 'R';
+                    }
+                    
+                    recipes.push({
+                        type: 'kenin',
+                        side: operationSide,
+                        point: KENIN_POINTS[pairMeridian],
+                        rakuketsu: RAKUKETSU[pairMeridian],
+                        heights: ['c']
+                    });
+                }
+            }
+
+            return recipes;
+        }
+
+        function formatRecipe(recipe) {
+            if (!recipe || typeof recipe !== 'object') return '';
+            
+            const { side, meridian, rakuketsu, heights, isHohou } = recipe;
+            const heightStr = Array.isArray(heights) ? heights.join('、') : heights;
+            
+            let result = `${side}${meridian}${rakuketsu}：${heightStr}`;
+            if (isHohou) result = `${side}${meridian}${rakuketsu}：(${heightStr})`;
+            
+            return result;
+        }
+
+        function formatKenin(kenin) {
+            if (!kenin || typeof kenin !== 'object') return '';
+            
+            const { side, point, rakuketsu } = kenin;
+            return rakuketsu ? `${side}${rakuketsu}＋${point}＋c` : `${side}${point}＋c`;
+        }
+
+        function renderPatientAreas() {
+            const container = document.getElementById('patientAreasList');
+            
+            container.innerHTML = patientAreas.map(area => `
+                <div class="patient-area-item">
+                    <div class="patient-area-controls">
+                        <div>
+                            <label>左右:</label>
+                            <select class="area-select" data-area-id="${area.id}" data-field="side">
+                                <option value="R" ${area.side === 'R' ? 'selected' : ''}>R (右)</option>
+                                <option value="L" ${area.side === 'L' ? 'selected' : ''}>L (左)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>経絡:</label>
+                            <select class="area-select" data-area-id="${area.id}" data-field="meridian">
+                                <optgroup label="陽経">
+                                    ${MERIDIANS.yang.map(m => `<option value="${m}" ${area.meridian === m ? 'selected' : ''}>${m}</option>`).join('')}
+                                </optgroup>
+                                <optgroup label="陰経">
+                                    ${MERIDIANS.yin.map(m => `<option value="${m}" ${area.meridian === m ? 'selected' : ''}>${m}</option>`).join('')}
+                                </optgroup>
+                            </select>
+                        </div>
+                        <div>
+                            <button class="btn btn-danger" onclick="removePatientArea(${area.id})">🗑️ 削除</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label>高さ:</label>
+                        <div class="height-selector">
+                            ${['d', 'c', 'bc', 'b', 'a', '6', '5', '4', '3', '2', '1'].map(h => `
+                                <button 
+                                    class="height-btn ${area.heights.includes(h) ? 'selected' : ''}" 
+                                    data-area-id="${area.id}"
+                                    data-height="${h}"
+                                >
+                                    ${h}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <div class="technique-selection">
+                        <div style="margin-bottom: 10px;">
+                            <strong>患部表記:</strong> ${area.side}${area.meridian}${area.heights.join('、') || '(高さ未選択)'}
+                        </div>
+                        <div style="margin-bottom: 8px;"><strong>使用する技:</strong></div>
+                        <div class="technique-grid">
+                            <label class="technique-checkbox">
+                                <input type="checkbox" data-area-id="${area.id}" data-technique="connection" ${area.techniques.connection ? 'checked' : ''}>
+                                接続
+                            </label>
+                            <label class="technique-checkbox">
+                                <input type="checkbox" data-area-id="${area.id}" data-technique="season" ${area.techniques.season ? 'checked' : ''}>
+                                季節
+                            </label>
+                            <label class="technique-checkbox">
+                                <input type="checkbox" data-area-id="${area.id}" data-technique="hokyou" ${area.techniques.hokyou ? 'checked' : ''}>
+                                補強
+                            </label>
+                            <label class="technique-checkbox">
+                                <input type="checkbox" data-area-id="${area.id}" data-technique="soukoku" ${area.techniques.soukoku ? 'checked' : ''}>
+                                相克
+                            </label>
+                            <label class="technique-checkbox">
+                                <input type="checkbox" data-area-id="${area.id}" data-technique="kenin" ${area.techniques.kenin ? 'checked' : ''}>
+                                牽引
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            attachEventListeners();
+        }
+
+        function attachEventListeners() {
+            // 左右・経絡選択のイベントリスナー
+            document.querySelectorAll('.area-select').forEach(select => {
+                select.addEventListener('change', function() {
+                    const areaId = parseInt(this.dataset.areaId);
+                    const field = this.dataset.field;
+                    const area = patientAreas.find(a => a.id === areaId);
+                    if (area) {
+                        area[field] = this.value;
+                        renderPatientAreas();
+                    }
+                });
+            });
+            
+            // 高さ選択のイベントリスナー
+            document.querySelectorAll('.height-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const areaId = parseInt(this.dataset.areaId);
+                    const height = this.dataset.height;
+                    const area = patientAreas.find(a => a.id === areaId);
+                    if (area) {
+                        const index = area.heights.indexOf(height);
+                        if (index > -1) {
+                            area.heights.splice(index, 1);
+                        } else {
+                            area.heights.push(height);
+                        }
+                        renderPatientAreas();
+                    }
+                });
+            });
+            
+            // 技のチェックボックスのイベントリスナー
+            document.querySelectorAll('input[type="checkbox"][data-technique]').forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    const areaId = parseInt(this.dataset.areaId);
+                    const technique = this.dataset.technique;
+                    const area = patientAreas.find(a => a.id === areaId);
+                    if (area) {
+                        area.techniques[technique] = this.checked;
+                    }
+                });
+            });
+        }
+
+        function addPatientArea() {
+            const id = Date.now();
+            patientAreas.push({
+                id: id,
+                side: 'R',
+                meridian: '膀胱',
+                heights: [],
+                techniques: {
+                    connection: true,
+                    season: false,
+                    hokyou: false,
+                    soukoku: false,
+                    kenin: false
+                }
+            });
+            renderPatientAreas();
+        }
+
+        function removePatientArea(id) {
+            patientAreas = patientAreas.filter(a => a.id !== id);
+            renderPatientAreas();
+        }
+
+        function generateRecipe() {
+            if (patientAreas.length === 0) {
+                alert('患部を追加してください');
+                return;
+            }
+            
+            const invalidAreas = patientAreas.filter(area => area.heights.length === 0);
+            if (invalidAreas.length > 0) {
+                alert('すべての患部の高さを選択してください');
+                return;
+            }
+            
+            const recipes = patientAreas.map(area => {
+                const patientSeason = MERIDIAN_PAIRS[area.meridian].season;
+                const seasonRelation = getSeasonRelation(patientSeason, visitSeason, visitDate, area.meridian);
+                
+                return {
+                    patient: area,
+                    patientSeason: patientSeason,
+                    seasonRelation: seasonRelation,
+                    connection: area.techniques.connection ? generateConnection(area) : null,
+                    season: area.techniques.season ? generateSeason(area, seasonRelation) : [],
+                    hokyou: area.techniques.hokyou ? generateHokyou(area) : [],
+                    soukoku: area.techniques.soukoku ? generateSoukoku(area) : null,
+                    kenin: area.techniques.kenin ? generateKenin(area) : null
+                };
+            });
+            
+            displayRecipe(recipes);
+        }
+
+        function displayRecipe(recipes) {
+            const recipeSection = document.getElementById('recipeSection');
+            const recipeDisplay = document.getElementById('recipeDisplay');
+            
+            let tableHTML = '<table class="recipe-table"><thead><tr><th>項目</th>';
+            
+            recipes.forEach((recipe, idx) => {
+                const area = recipe.patient;
+                tableHTML += `<th>患部${idx + 1}<br>${area.side}${area.meridian}${area.heights.join('、')}</th>`;
+            });
+            tableHTML += '</tr></thead><tbody>';
+            
+            tableHTML += '<tr><td>患部</td>';
+            recipes.forEach(recipe => {
+                const area = recipe.patient;
+                tableHTML += `<td>${area.side}${area.meridian}${area.heights.join('、')}<br><small>(季節: ${recipe.patientSeason}、${recipe.seasonRelation})</small></td>`;
+            });
+            tableHTML += '</tr>';
+            
+            // 接続
+            if (recipes.some(r => r.connection)) {
+                tableHTML += '<tr><td>接続</td>';
+                recipes.forEach(recipe => {
+                    tableHTML += `<td>${recipe.connection ? formatRecipe(recipe.connection) : ''}</td>`;
+                });
+                tableHTML += '</tr>';
+            }
+            
+            // 季節
+            if (recipes.some(r => r.season && r.season.length > 0)) {
+                const maxSeasonRows = Math.max(...recipes.map(r => r.season.length), 1);
+                for (let i = 0; i < maxSeasonRows; i++) {
+                    tableHTML += `<tr><td>${i === 0 ? '季節' : ''}</td>`;
+                    recipes.forEach(recipe => {
+                        if (i < recipe.season.length) {
+                            const s = recipe.season[i];
+                            if (s.type === 'kenin') {
+                                tableHTML += `<td>牽引：${formatKenin(s)}</td>`;
+                            } else {
+                                const formatted = formatRecipe(s);
+                                tableHTML += `<td>${s.note ? '〔' + formatted + '〕' : formatted}</td>`;
+                            }
+                        } else {
+                            tableHTML += '<td></td>';
+                        }
+                    });
+                    tableHTML += '</tr>';
+                }
+            }
+            
+            // 補強
+            if (recipes.some(r => r.hokyou && r.hokyou.length > 0)) {
+                const maxHokyouRows = Math.max(...recipes.map(r => r.hokyou.length));
+                for (let i = 0; i < maxHokyouRows; i++) {
+                    tableHTML += `<tr><td>${i === 0 ? '補強' : ''}</td>`;
+                    recipes.forEach(recipe => {
+                        if (i < recipe.hokyou.length) {
+                            tableHTML += `<td>${formatRecipe(recipe.hokyou[i])}</td>`;
+                        } else {
+                            tableHTML += '<td></td>';
+                        }
+                    });
+                    tableHTML += '</tr>';
+                }
+            }
+            
+            // 相克
+            if (recipes.some(r => r.soukoku)) {
+                tableHTML += '<tr><td>相克</td>';
+                let prevSoukoku = null;
+                recipes.forEach(recipe => {
+                    if (recipe.soukoku) {
+                        const formatted = formatRecipe(recipe.soukoku);
+                        if (formatted === prevSoukoku) {
+                            tableHTML += '<td></td>';
+                        } else {
+                            tableHTML += `<td>${formatted}</td>`;
+                            prevSoukoku = formatted;
+                        }
+                    } else {
+                        tableHTML += '<td></td>';
+                    }
+                });
+                tableHTML += '</tr>';
+            }
+            
+            // 牽引
+            if (recipes.some(r => r.kenin)) {
+                tableHTML += '<tr><td>牽引</td>';
+                recipes.forEach(recipe => {
+                    tableHTML += `<td>${recipe.kenin ? formatKenin(recipe.kenin) : ''}</td>`;
+                });
+                tableHTML += '</tr>';
+            }
+            
+            tableHTML += '</tbody></table>';
+            tableHTML += '<p style="margin-top: 15px; color: #48bb78; font-size: 14px; font-weight: bold;">✅ 個別選択版：選択された技のみでレシピを生成しました！</p>';
+            
+            recipeDisplay.innerHTML = tableHTML;
+            recipeSection.style.display = 'block';
+            recipeSection.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // ========== 初期化 ==========
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('アプリ初期化開始');
+            
+            const today = new Date();
+            const dateInput = document.getElementById('visitDate');
+            dateInput.value = today.toISOString().split('T')[0];
+            updateSeasonDisplay();
+            
+            document.getElementById('addPatientAreaBtn').addEventListener('click', addPatientArea);
+            document.getElementById('generateRecipeBtn').addEventListener('click', generateRecipe);
+            document.getElementById('visitDate').addEventListener('change', updateSeasonDisplay);
+            
+            addPatientArea();
+            
+            console.log('アプリ初期化完了');
+        });
+    </script>
+</body>
+</html>
